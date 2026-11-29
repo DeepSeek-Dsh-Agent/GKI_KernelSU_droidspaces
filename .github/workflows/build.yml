@@ -1081,6 +1081,13 @@ jobs:
           enable_config_if_defined CONFIG_TMPFS_XATTR
           enable_config_if_defined CONFIG_MACVLAN
 
+          # --- 官方 v7.2.0 清单与容器隔离补全（kABI 安全，dev-container 构建已验证） ---
+          # IPv6 REJECT 真实符号（v7.2.0 文档修正后的名字）
+          enable_config_if_defined CONFIG_IP6_NF_TARGET_REJECT
+          # device cgroup / blkio 限速：容器的设备与 IO 隔离
+          enable_config_if_defined CONFIG_CGROUP_DEVICE
+          enable_config_if_defined CONFIG_BLK_DEV_THROTTLING
+
           echo "校验 Droidspaces 必需项..."
           MISS=0
           for C in CONFIG_SYSVIPC CONFIG_POSIX_MQUEUE CONFIG_IPC_NS CONFIG_PID_NS CONFIG_DEVTMPFS CONFIG_USER_NS CONFIG_NAMESPACES CONFIG_CGROUPS; do
