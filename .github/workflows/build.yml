@@ -658,8 +658,13 @@ jobs:
         run: |
           CUSTOM_TAG="${{ vars.MANAGER_STR }}"
 
-          # main 使用 Kbuild，builtin 与部分固定旧版本使用 Makefile。
-          if [ -f ./kernel/Kbuild ]; then
+          # 版本串位置随上游布局变化：
+          #   旧 main: kernel/Kbuild（define get_ksu_version_full）
+          #   旧 builtin: kernel/Makefile（define get_ksu_version_full）
+          #   2026-12 重构后的 builtin（unity build）: kernel/kbuild-config/version.mk（KSU_VERSION_FULL :=）
+          if [ -f ./kernel/kbuild-config/version.mk ]; then
+            KBUILD_FILE="./kernel/kbuild-config/version.mk"
+          elif [ -f ./kernel/Kbuild ]; then
             KBUILD_FILE="./kernel/Kbuild"
           elif [ -f ./kernel/Makefile ]; then
             KBUILD_FILE="./kernel/Makefile"
@@ -668,15 +673,15 @@ jobs:
             exit 0
           fi
 
-          if grep -qE '^[[:space:]]*define get_ksu_version_full$' "$KBUILD_FILE"; then
-            VERSION_FORMAT="legacy"
-            VERSION_TOKEN='$1'
-          elif grep -qE '^[[:space:]]*KSU_VERSION_FULL[[:space:]]*:=' "$KBUILD_FILE"; then
+          if grep -qE '^[[:space:]]*KSU_VERSION_FULL[[:space:]]*:=' "$KBUILD_FILE"; then
             VERSION_FORMAT="assignment"
             VERSION_TOKEN='$(VERSION_TAG)'
+          elif grep -qE '^[[:space:]]*define get_ksu_version_full$' "$KBUILD_FILE"; then
+            VERSION_FORMAT="legacy"
+            VERSION_TOKEN='$1'
           else
-            echo "::error::无法识别 $KBUILD_FILE 的 SukiSU 版本字符串格式"
-            exit 1
+            echo "::warning::无法识别 $KBUILD_FILE 的 SukiSU 版本字符串格式，跳过版本标识定制"
+            exit 0
           fi
 
           GIT_HASH=$(git rev-parse --short=8 HEAD)
